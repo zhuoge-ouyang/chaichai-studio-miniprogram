@@ -1,0 +1,182 @@
+<view class="page-root">
+  <!-- 自定义极简顶部导航栏 -->
+  <view class="custom-header" style="padding-top: {{navMetrics.statusBarHeight}}px;">
+    <view class="header-inner" style="height: {{navMetrics.navBarHeight}}px;">
+      <view class="hamburger-btn" bindtap="toggleDrawer" hover-class="tap-opacity">
+        <view class="hamburger-lines {{drawerOpen ? 'hamburger-open' : ''}}">
+          <view class="h-line"></view>
+          <view class="h-line"></view>
+          <view class="h-line"></view>
+        </view>
+      </view>
+      <view class="header-brand" bindtap="goAllGallery">
+        <text class="brand-title">{{siteConfig.brandTitle || 'PHOTOGRAPHY'}}</text>
+      </view>
+      <view class="header-spacer"></view>
+    </view>
+  </view>
+
+  <!-- 顶栏占位高度 -->
+  <view style="height: {{navMetrics.totalNavHeight}}px;"></view>
+
+  <!-- 标题下极简小标（复刻参考图 A 标） -->
+  <view wx:if="{{siteConfig.brandSubMark}}" class="sub-mark-wrap">
+    <text class="sub-mark">{{siteConfig.brandSubMark}}</text>
+  </view>
+
+  <!-- 错落感杂志网格拼图画廊（3 行 × 4 格弹性等高对齐） -->
+  <view class="magazine-wall">
+    <view class="magazine-row" wx:for="{{magazineRows}}" wx:key="rowId" wx:for-item="row">
+      <view
+        class="magazine-cell"
+        wx:for="{{row.cells}}"
+        wx:key="cellId"
+        style="flex: {{item.flex}};"
+        data-work-id="{{item.workId}}"
+        bindtap="onTapMagazineCell"
+        hover-class="cell-hover"
+      >
+        <image
+          class="magazine-img"
+          src="{{item.image}}"
+          mode="aspectFill"
+          lazy-load="{{true}}"
+        />
+      </view>
+    </view>
+
+    <!-- 一键进入全集画廊的极简引导入口 -->
+    <view class="explore-more-wrap">
+      <view class="explore-pill" bindtap="goAllGallery" hover-class="tap-opacity">
+        <text class="explore-text">浏览全部作品集</text>
+        <text class="explore-arrow">→</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 版权小字（长按可触发管理员隐蔽入口） -->
+  <view class="copyright-wrap" bindlongpress="onSecretAdminTrigger" bindtap="onCopyrightTap">
+    <text class="copyright-text">{{siteConfig.copyrightText}}</text>
+  </view>
+
+  <!-- 底部 5 大社媒联系矩阵（彻底去除第三方广告黑条） -->
+  <view class="social-footer safe-bottom">
+    <view class="social-row">
+      <view class="social-circle" data-type="phone" bindtap="onSocialTap" hover-class="tap-scale">
+        <view class="svg-icon icon-phone social-svg"></view>
+      </view>
+      <view class="social-circle" data-type="weibo" bindtap="onSocialTap" hover-class="tap-scale">
+        <view class="svg-icon icon-weibo social-svg"></view>
+      </view>
+      <view class="social-circle" data-type="wechat" bindtap="onSocialTap" hover-class="tap-scale">
+        <view class="svg-icon icon-wechat social-svg"></view>
+      </view>
+      <view class="social-circle" data-type="xiaohongshu" bindtap="onSocialTap" hover-class="tap-scale">
+        <view class="xhs-badge">小红书</view>
+      </view>
+      <view class="social-circle" data-type="douyin" bindtap="onSocialTap" hover-class="tap-scale">
+        <view class="svg-icon icon-douyin social-svg"></view>
+      </view>
+    </view>
+
+    <view class="powered-wrap" bindlongpress="onSecretAdminTrigger">
+      <text class="powered-text">{{siteConfig.poweredByText}}</text>
+    </view>
+  </view>
+
+  <!-- 左侧抽屉多级菜单（1:1 复刻参考图 1，保留顶部栏露出） -->
+  <view
+    wx:if="{{drawerOpen}}"
+    class="drawer-mask"
+    style="top: {{navMetrics.totalNavHeight}}px;"
+    bindtap="closeDrawer"
+    catchtouchmove="noop"
+  >
+    <view class="drawer-panel" catchtap="noop">
+      <scroll-view scroll-y class="drawer-scroll">
+        <!-- 一级主项：主页 -->
+        <view class="drawer-item drawer-primary" bindtap="closeDrawer">
+          <view class="dot-solid"></view>
+          <text class="drawer-label drawer-label-active">主页</text>
+        </view>
+
+        <!-- 一级主项：摄影摄像 -->
+        <view class="drawer-item drawer-primary" data-category="All" bindtap="navigateToCategory">
+          <view class="dot-hollow"></view>
+          <text class="drawer-label">摄影摄像</text>
+        </view>
+
+        <!-- 二级分类列表 -->
+        <block wx:for="{{categories}}" wx:key="id">
+          <view
+            class="drawer-item drawer-sub"
+            data-id="{{item.id}}"
+            data-category="{{item.name}}"
+            data-has-children="{{item.hasChildren && item.children.length > 0}}"
+            bindtap="onDrawerCategoryTap"
+          >
+            <text class="drawer-sub-text">{{item.name}}</text>
+            <view
+              wx:if="{{item.hasChildren && item.children.length > 0}}"
+              class="drawer-chevron {{expandedCategoryId === item.id ? 'chevron-down' : ''}}"
+            ></view>
+          </view>
+
+          <!-- 展开的子标签 -->
+          <view
+            wx:if="{{expandedCategoryId === item.id && item.children && item.children.length > 0}}"
+            class="drawer-children-box"
+          >
+            <view
+              class="drawer-child-item"
+              data-category="{{item.name}}"
+              data-sub=""
+              bindtap="navigateToCategory"
+            >
+              全部 {{item.name}}
+            </view>
+            <view
+              class="drawer-child-item"
+              wx:for="{{item.children}}"
+              wx:for-item="childName"
+              wx:key="*this"
+              data-category="{{item.name}}"
+              data-sub="{{childName}}"
+              bindtap="navigateToCategory"
+            >
+              {{childName}}
+            </view>
+          </view>
+        </block>
+
+        <!-- 仅对管理员/演示模式露出的快捷入口 -->
+        <view wx:if="{{isAdmin}}" class="drawer-admin-wrap">
+          <view class="drawer-admin-btn" bindtap="goAdminPage">
+            管理后台 · 传图与预约
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 社媒信息弹窗 -->
+  <view wx:if="{{socialModal.visible}}" class="social-modal-mask" bindtap="closeSocialModal">
+    <view class="social-modal-card" catchtap="noop">
+      <text class="social-modal-title">{{socialModal.title}}</text>
+      <text class="social-modal-value">{{socialModal.value}}</text>
+      <text class="social-modal-tip">{{socialModal.tip}}</text>
+      <view class="social-modal-actions">
+        <view class="social-modal-cancel" bindtap="closeSocialModal">关闭</view>
+        <view class="social-modal-confirm" bindtap="copySocialValue">一键复制</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 电脑端防盗图居中深灰弹窗（复刻参考图 2） -->
+  <view wx:if="{{desktopGuardVisible}}" class="desktop-guard-toast">
+    请使用手机端查看大图
+  </view>
+
+  <!-- 预约抽屉（首页保持纯粹视觉，可由菜单/预约入口唤起；同时提供低调 Order 悬浮或关闭） -->
+  <order-fab id="orderFab" showFab="{{false}}" />
+</view>

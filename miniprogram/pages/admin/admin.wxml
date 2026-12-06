@@ -1,0 +1,359 @@
+<view class="admin-page">
+  <!-- 顶部栏 -->
+  <view class="admin-nav" style="padding-top: {{navMetrics.statusBarHeight}}px;">
+    <view class="admin-nav-inner" style="height: {{navMetrics.navBarHeight}}px;">
+      <view class="back-btn" bindtap="goBack">
+        <view class="back-chevron"></view>
+      </view>
+      <text class="admin-title">品牌管理后台</text>
+      <view class="nav-spacer"></view>
+    </view>
+
+    <!-- 运行模式提示条 -->
+    <view class="mode-banner {{isCloud ? 'mode-cloud' : 'mode-local'}}">
+      <text>{{isCloud ? '已连接微信云开发 · 所有修改实时同步线上' : '当前为本地演示模式 · 传图/改设置均已实时生效（绑甲方号后可一键切云端）'}}</text>
+    </view>
+
+    <!-- 四大管理模块 Tab -->
+    <view class="admin-tabs">
+      <view class="a-tab {{activeTab === 'works' ? 'a-tab-active' : ''}}" data-tab="works" bindtap="switchTab">
+        作品管理
+      </view>
+      <view class="a-tab {{activeTab === 'orders' ? 'a-tab-active' : ''}}" data-tab="orders" bindtap="switchTab">
+        预约单
+        <text wx:if="{{pendingOrderCount > 0}}" class="badge-dot">{{pendingOrderCount}}</text>
+      </view>
+      <view class="a-tab {{activeTab === 'categories' ? 'a-tab-active' : ''}}" data-tab="categories" bindtap="switchTab">
+        分类菜单
+      </view>
+      <view class="a-tab {{activeTab === 'settings' ? 'a-tab-active' : ''}}" data-tab="settings" bindtap="switchTab">
+        品牌与开关
+      </view>
+    </view>
+  </view>
+
+  <view style="height: {{navMetrics.totalNavHeight + 86}}px;"></view>
+
+  <!-- ==================== 1. 作品管理 & 朋友圈式发布 ==================== -->
+  <view wx:if="{{activeTab === 'works'}}" class="tab-content">
+    <view wx:if="{{!editingWork}}">
+      <view class="primary-action-btn" bindtap="startNewWork">
+        + 发布新作品（手机相册选图）
+      </view>
+
+      <view class="section-count">共 {{works.length}} 组作品</view>
+
+      <view class="work-list">
+        <view class="admin-work-item" wx:for="{{works}}" wx:key="id">
+          <image class="admin-work-thumb" src="{{item.cover}}" mode="aspectFill" />
+          <view class="admin-work-body">
+            <view class="admin-work-top">
+              <text class="admin-work-title">{{item.title}}</text>
+              <text wx:if="{{item.featuredOnHome !== false}}" class="home-pill">首页精选</text>
+            </view>
+            <text class="admin-work-meta">{{item.category}} · {{item.images.length}} 张图 · {{item.createdAt}}</text>
+            <view class="admin-work-ops">
+              <text class="op-link" data-id="{{item.id}}" bindtap="editExistingWork">编辑</text>
+              <text class="op-link" data-id="{{item.id}}" bindtap="toggleWorkHome">
+                {{item.featuredOnHome !== false ? '撤出首页' : '推上首页'}}
+              </text>
+              <text class="op-link op-danger" data-id="{{item.id}}" bindtap="removeWork">删除</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 朋友圈式上传/编辑表单 -->
+    <view wx:else class="editor-card">
+      <view class="editor-head">
+        <text class="editor-head-title">{{workForm.id ? '编辑作品' : '发布新作品'}}</text>
+        <text class="editor-cancel" bindtap="cancelEditWork">返回列表</text>
+      </view>
+
+      <!-- 九宫格图片选择区 -->
+      <view class="form-block">
+        <text class="form-label">作品样片（第一张自动作为封面）*</text>
+        <view class="media-grid">
+          <view class="media-box" wx:for="{{workForm.images}}" wx:key="*this">
+            <image class="media-thumb" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewFormImage" />
+            <text wx:if="{{index === 0}}" class="cover-flag">封面</text>
+            <view class="media-del" data-index="{{index}}" catchtap="removeFormImage">×</view>
+          </view>
+          <view class="media-add" bindtap="chooseWorkImages">
+            <text class="media-plus">+</text>
+            <text class="media-add-text">选图</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-block">
+        <text class="form-label">作品标题 *</text>
+        <input
+          class="form-input"
+          placeholder="例如：CHAI | 26 AW"
+          value="{{workForm.title}}"
+          data-field="title"
+          bindinput="onWorkInput"
+        />
+      </view>
+
+      <view class="form-block">
+        <text class="form-label">所属主分类</text>
+        <picker mode="selector" range="{{categoryNames}}" value="{{workCategoryIndex}}" bindchange="onWorkCategoryChange">
+          <view class="form-picker">
+            <text>{{categoryNames[workCategoryIndex] || '拍摄全案'}}</text>
+            <text class="picker-arrow">∨</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-block">
+        <text class="form-label">标签（空格或逗号分隔，自动加 #）</text>
+        <input
+          class="form-input"
+          placeholder="例如：A 拍摄全案 极简"
+          value="{{workForm.tagsText}}"
+          data-field="tagsText"
+          bindinput="onWorkInput"
+        />
+      </view>
+
+      <view class="form-row-two">
+        <view class="form-block half">
+          <text class="form-label">摄影师 / 团队</text>
+          <input
+            class="form-input"
+            placeholder="选填"
+            value="{{workForm.photographer}}"
+            data-field="photographer"
+            bindinput="onWorkInput"
+          />
+        </view>
+        <view class="form-block half">
+          <text class="form-label">拍摄地点</text>
+          <input
+            class="form-input"
+            placeholder="选填"
+            value="{{workForm.location}}"
+            data-field="location"
+            bindinput="onWorkInput"
+          />
+        </view>
+      </view>
+
+      <view class="form-block">
+        <text class="form-label">作品简介</text>
+        <textarea
+          class="form-textarea"
+          placeholder="可写拍摄理念、面料风格或合作背景（选填）"
+          value="{{workForm.description}}"
+          data-field="description"
+          bindinput="onWorkInput"
+        />
+      </view>
+
+      <view class="switch-row">
+        <text class="switch-label">展示到首页杂志拼图墙</text>
+        <switch checked="{{workForm.featuredOnHome}}" color="#74C6B8" bindchange="onToggleFeatured" />
+      </view>
+
+      <view class="switch-row">
+        <text class="switch-label">首页作为横版宽图展示</text>
+        <switch checked="{{workForm.homeSpan === 'landscape'}}" color="#74C6B8" bindchange="onToggleLandscape" />
+      </view>
+
+      <button class="save-primary-btn" loading="{{saving}}" bindtap="submitWorkForm">
+        {{workForm.id ? '保存修改' : '立即发布上线'}}
+      </button>
+    </view>
+  </view>
+
+  <!-- ==================== 2. 客户预约单 ==================== -->
+  <view wx:if="{{activeTab === 'orders'}}" class="tab-content">
+    <view wx:if="{{orders.length === 0}}" class="empty-box">暂无客户预约记录</view>
+    <view class="order-card" wx:for="{{orders}}" wx:key="id">
+      <view class="order-head">
+        <view class="order-client">
+          <text class="order-name">{{item.name}}</text>
+          <text class="order-status {{item.status === 'done' ? 'status-done' : 'status-pending'}}">
+            {{item.status === 'done' ? '已跟进' : '待联系'}}
+          </text>
+        </view>
+        <text class="order-time">{{item.createdAt}}</text>
+      </view>
+
+      <view class="order-meta-line">联系方式：{{item.phone}}</view>
+      <view class="order-meta-line">意向类型：{{item.category}}</view>
+      <view wx:if="{{item.refWorkTitle}}" class="order-meta-line">参考作品：{{item.refWorkTitle}}</view>
+      <view wx:if="{{item.schedule}}" class="order-meta-line">预计档期：{{item.schedule}}</view>
+      <view wx:if="{{item.remark}}" class="order-remark">备注：{{item.remark}}</view>
+
+      <view class="order-actions">
+        <view class="order-btn-outline" data-phone="{{item.phone}}" bindtap="callClient">拨打 / 复制</view>
+        <view
+          class="order-btn-fill"
+          data-id="{{item.id}}"
+          data-status="{{item.status === 'done' ? 'pending' : 'done'}}"
+          bindtap="toggleOrderStatus"
+        >
+          {{item.status === 'done' ? '重新标记待联系' : '标记已跟进'}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ==================== 3. 分类菜单管理 ==================== -->
+  <view wx:if="{{activeTab === 'categories'}}" class="tab-content">
+    <view class="editor-card">
+      <text class="card-section-title">新增风格分类</text>
+      <view class="form-block">
+        <input
+          class="form-input"
+          placeholder="分类名称，例如：高定礼服 / 胶片人像"
+          value="{{newCatName}}"
+          bindinput="onNewCatNameInput"
+        />
+      </view>
+      <view class="form-block">
+        <input
+          class="form-input"
+          placeholder="二级子标签（选填，多个用逗号隔开）"
+          value="{{newCatChildren}}"
+          bindinput="onNewCatChildrenInput"
+        />
+      </view>
+      <view class="primary-action-btn small-btn" bindtap="addCategory">+ 添加到左侧菜单和顶部栏</view>
+    </view>
+
+    <view class="cat-list">
+      <view class="cat-item" wx:for="{{categories}}" wx:key="id">
+        <view class="cat-info">
+          <text class="cat-name">{{item.name}}</text>
+          <text wx:if="{{item.childrenText}}" class="cat-children">
+            子项：{{item.childrenText}}
+          </text>
+        </view>
+        <text
+          wx:if="{{item.id !== 'all'}}"
+          class="op-link op-danger"
+          data-id="{{item.id}}"
+          bindtap="deleteCategory"
+        >
+          删除
+        </text>
+        <text wx:else class="cat-fixed">默认保留</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ==================== 4. 品牌门面、Order 模式与防盗图开关 ==================== -->
+  <view wx:if="{{activeTab === 'settings'}}" class="tab-content">
+    <view class="editor-card">
+      <text class="card-section-title">门面与版权信息</text>
+
+      <view class="form-block">
+        <text class="form-label">首页顶部大标题</text>
+        <input class="form-input" value="{{siteForm.brandTitle}}" data-field="brandTitle" bindinput="onSiteInput" />
+      </view>
+
+      <view class="form-row-two">
+        <view class="form-block half">
+          <text class="form-label">标题下极简小标</text>
+          <input class="form-input" value="{{siteForm.brandSubMark}}" data-field="brandSubMark" bindinput="onSiteInput" />
+        </view>
+        <view class="form-block half">
+          <text class="form-label">品牌名称</text>
+          <input class="form-input" value="{{siteForm.brandName}}" data-field="brandName" bindinput="onSiteInput" />
+        </view>
+      </view>
+
+      <view class="form-block">
+        <text class="form-label">版权小字</text>
+        <input class="form-input" value="{{siteForm.copyrightText}}" data-field="copyrightText" bindinput="onSiteInput" />
+      </view>
+
+      <view class="form-block">
+        <text class="form-label">底部品牌落款（无任何第三方广告）</text>
+        <input class="form-input" value="{{siteForm.poweredByText}}" data-field="poweredByText" bindinput="onSiteInput" />
+      </view>
+    </view>
+
+    <view class="editor-card">
+      <text class="card-section-title">底部 5 大社媒与联系资料</text>
+      <view class="form-block">
+        <text class="form-label">预约电话</text>
+        <input class="form-input" value="{{siteForm.phone}}" data-field="phone" bindinput="onSiteInput" />
+      </view>
+      <view class="form-block">
+        <text class="form-label">客服微信号</text>
+        <input class="form-input" value="{{siteForm.wechatId}}" data-field="wechatId" bindinput="onSiteInput" />
+      </view>
+      <view class="form-block">
+        <text class="form-label">官方小红书名</text>
+        <input class="form-input" value="{{siteForm.xiaohongshuName}}" data-field="xiaohongshuName" bindinput="onSiteInput" />
+      </view>
+      <view class="form-block">
+        <text class="form-label">官方抖音号</text>
+        <input class="form-input" value="{{siteForm.douyinName}}" data-field="douyinName" bindinput="onSiteInput" />
+      </view>
+      <view class="form-block">
+        <text class="form-label">官方微博名</text>
+        <input class="form-input" value="{{siteForm.weiboName}}" data-field="weiboName" bindinput="onSiteInput" />
+      </view>
+    </view>
+
+    <view class="editor-card">
+      <text class="card-section-title">Order 预约模式与防盗图保护</text>
+
+      <view class="form-block">
+        <text class="form-label">右下角 Order 按钮点击效果</text>
+        <view class="radio-group">
+          <view
+            class="radio-pill {{siteForm.orderMode === 'both' ? 'radio-pill-active' : ''}}"
+            data-mode="both"
+            bindtap="setOrderMode"
+          >
+            预约表 + 客服双模式
+          </view>
+          <view
+            class="radio-pill {{siteForm.orderMode === 'contact' ? 'radio-pill-active' : ''}}"
+            data-mode="contact"
+            bindtap="setOrderMode"
+          >
+            仅微信客服
+          </view>
+          <view
+            class="radio-pill {{siteForm.orderMode === 'form' ? 'radio-pill-active' : ''}}"
+            data-mode="form"
+            bindtap="setOrderMode"
+          >
+            仅预约表单
+          </view>
+        </view>
+      </view>
+
+      <view class="switch-row">
+        <view class="switch-text-col">
+          <text class="switch-label">电脑端防盗图保护</text>
+          <text class="switch-sub">电脑微信点击大图时提示「请使用手机端查看大图」</text>
+        </view>
+        <switch checked="{{siteForm.desktopGuardEnabled}}" color="#74C6B8" data-field="desktopGuardEnabled" bindchange="onSiteSwitch" />
+      </view>
+
+      <view class="switch-row">
+        <view class="switch-text-col">
+          <text class="switch-label">模拟演示防盗图弹窗</text>
+          <text class="switch-sub">开启后在当前模拟器点首页图片即可直接体验该弹窗</text>
+        </view>
+        <switch checked="{{siteForm.simulateDesktopGuard}}" color="#74C6B8" data-field="simulateDesktopGuard" bindchange="onSiteSwitch" />
+      </view>
+
+      <button class="save-primary-btn" loading="{{saving}}" bindtap="saveSiteSettings">保存全部品牌设置</button>
+
+      <view class="reset-wrap">
+        <text class="reset-link" bindtap="confirmResetDemo">恢复初始演示数据</text>
+      </view>
+    </view>
+  </view>
+</view>

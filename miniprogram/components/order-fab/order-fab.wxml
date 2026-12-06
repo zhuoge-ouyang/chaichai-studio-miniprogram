@@ -1,0 +1,137 @@
+<!-- 右下角 Order 青绿悬浮按钮（1:1 复刻参考图视觉） -->
+<view wx:if="{{showFab}}" class="order-fab" bindtap="openSheet" hover-class="order-fab-hover">
+  <view class="svg-icon icon-chat-white fab-icon"></view>
+  <text class="fab-label">Order</text>
+</view>
+
+<!-- 预约 / 客服半屏抽屉 -->
+<view wx:if="{{visible}}" class="sheet-mask" bindtap="closeSheet" catchtouchmove="noop">
+  <view class="sheet-panel" catchtap="noop">
+    <view class="sheet-header">
+      <view class="sheet-title-wrap">
+        <text class="sheet-title">预约与咨询</text>
+        <text class="sheet-subtitle">{{siteConfig.brandName || 'BRAND STUDIO'}}</text>
+      </view>
+      <view class="sheet-close" bindtap="closeSheet">×</view>
+    </view>
+
+    <!-- 双模式切换栏（后台可一键切换只留客服或只留表单） -->
+    <view wx:if="{{siteConfig.orderMode === 'both'}}" class="mode-tabs">
+      <view
+        class="mode-tab {{activeTab === 'form' ? 'mode-tab-active' : ''}}"
+        data-tab="form"
+        bindtap="switchTab"
+      >
+        在线预约档期
+      </view>
+      <view
+        class="mode-tab {{activeTab === 'contact' ? 'mode-tab-active' : ''}}"
+        data-tab="contact"
+        bindtap="switchTab"
+      >
+        直连微信客服
+      </view>
+    </view>
+
+    <!-- 表单模式 -->
+    <scroll-view wx:if="{{activeTab === 'form'}}" scroll-y class="sheet-body">
+      <view wx:if="{{form.refWorkTitle}}" class="ref-banner">
+        <text class="ref-tag">意向参考</text>
+        <text class="ref-name">{{form.refWorkTitle}}</text>
+      </view>
+
+      <view class="field-item">
+        <text class="field-label">您的称呼 *</text>
+        <input
+          class="field-input"
+          placeholder="例如：陈女士 / 某品牌主理人"
+          value="{{form.name}}"
+          data-field="name"
+          bindinput="onInput"
+        />
+      </view>
+
+      <view class="field-item">
+        <text class="field-label">联系电话 / 微信 *</text>
+        <input
+          class="field-input"
+          placeholder="方便制片尽快与您对接报价与档期"
+          value="{{form.phone}}"
+          data-field="phone"
+          bindinput="onInput"
+        />
+      </view>
+
+      <view class="field-item">
+        <text class="field-label">意向拍摄类型</text>
+        <picker mode="selector" range="{{categoryOptions}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
+          <view class="field-picker">
+            <text>{{categoryOptions[categoryIndex] || '拍摄全案'}}</text>
+            <text class="picker-arrow">∨</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="field-item">
+        <text class="field-label">预计拍摄时间</text>
+        <input
+          class="field-input"
+          placeholder="例如：下月中旬 / 26 秋冬新品季"
+          value="{{form.schedule}}"
+          data-field="schedule"
+          bindinput="onInput"
+        />
+      </view>
+
+      <view class="field-item">
+        <text class="field-label">拍摄需求简述</text>
+        <textarea
+          class="field-textarea"
+          placeholder="服装套数、风格偏好、棚拍或外景、是否含视频等（选填）"
+          value="{{form.remark}}"
+          data-field="remark"
+          bindinput="onInput"
+          maxlength="300"
+        />
+      </view>
+
+      <button class="submit-btn" loading="{{submitting}}" bindtap="submitForm">提交预约，等待制片联系</button>
+    </scroll-view>
+
+    <!-- 客服直连模式 -->
+    <view wx:if="{{activeTab === 'contact'}}" class="contact-body">
+      <view class="contact-desc">
+        专业制片一对一沟通方案、档期与报价，工作时间 10:00 - 20:00 实时响应。
+      </view>
+
+      <button class="wx-contact-btn" open-type="contact" session-from="{{form.refWorkTitle || 'order_fab'}}">
+        <view class="svg-icon icon-chat-white btn-icon"></view>
+        <text>直接发起微信客服聊天</text>
+      </button>
+
+      <view class="contact-card-list">
+        <view class="contact-card" bindtap="copyWechat">
+          <view class="contact-card-left">
+            <view class="card-circle"><view class="svg-icon icon-wechat card-svg"></view></view>
+            <view class="card-meta">
+              <text class="card-title">制片微信号</text>
+              <text class="card-value">{{siteConfig.wechatId || '暂未配置'}}</text>
+            </view>
+          </view>
+          <text class="card-action">复制</text>
+        </view>
+
+        <view class="contact-card" bindtap="makeCall">
+          <view class="contact-card-left">
+            <view class="card-circle"><view class="svg-icon icon-phone card-svg"></view></view>
+            <view class="card-meta">
+              <text class="card-title">预约专线</text>
+              <text class="card-value">{{siteConfig.phone || '暂未配置'}}</text>
+            </view>
+          </view>
+          <text class="card-action">拨打</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

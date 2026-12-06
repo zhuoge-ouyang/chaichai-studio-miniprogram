@@ -1,0 +1,80 @@
+@import "./styles/icons.wxss";
+
+/* 全局极简杂志画廊设计系统 */
+page {
+  --bg-page: #FFFFFF;
+  --bg-header: #FAFAFA;
+  --bg-subtle: #F5F5F5;
+  --text-primary: #111111;
+  --text-secondary: #555555;
+  --text-muted: #999999;
+  --border-light: #EFEFEF;
+  --accent-mint: #74C6B8;
+  --accent-mint-deep: #5AB4A5;
+  --accent-mint-soft: #EDF8F6;
+  --danger: #D9534F;
+
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+view,
+text,
+image,
+scroll-view,
+input,
+textarea,
+button {
+  box-sizing: border-box;
+}
+
+button::after {
+  border: none;
+}
+
+/* 居中深灰防盗图轻提示框（1:1 复刻参考图视觉） */
+.desktop-guard-toast {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  min-width: 440rpx;
+  padding: 36rpx 56rpx;
+  border-radius: 16rpx;
+  background-color: rgba(54, 54, 54, 0.9);
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 400;
+  letter-spacing: 2rpx;
+  text-align: center;
+  box-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+  animation: fadeInToast 0.18s ease-out;
+}
+
+@keyframes fadeInToast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* 通用极简分割线 */
+.hairline-bottom {
+  border-bottom: 1rpx solid var(--border-light);
+}
+
+/* 安全底部留白 */
+.safe-bottom {
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+}

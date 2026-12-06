@@ -1,0 +1,14 @@
+# 微信开发者工具本地私有配置
+project.private.config.json
+
+# 依赖与构建缓存
+node_modules/
+cloudfunctions/*/node_modules/
+miniprogram_npm/
+
+# 系统与编辑器杂项
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

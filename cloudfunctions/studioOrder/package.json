@@ -1,0 +1,9 @@
+{
+  "name": "studioOrder",
+  "version": "1.0.0",
+  "description": "客户提交拍摄预约留资单",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

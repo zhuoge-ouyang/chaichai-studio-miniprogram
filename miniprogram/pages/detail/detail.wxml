@@ -1,0 +1,101 @@
+<view class="detail-page">
+  <!-- 顶部极简导航栏 -->
+  <view class="detail-nav" style="padding-top: {{navMetrics.statusBarHeight}}px;">
+    <view class="detail-nav-inner" style="height: {{navMetrics.navBarHeight}}px;">
+      <view class="back-btn" bindtap="goBack" hover-class="tap-fade">
+        <view class="back-chevron"></view>
+      </view>
+      <text class="detail-nav-title">{{work.title || '作品详情'}}</text>
+      <view class="nav-spacer"></view>
+    </view>
+  </view>
+
+  <view style="height: {{navMetrics.totalNavHeight}}px;"></view>
+
+  <block wx:if="{{work}}">
+    <!-- 策展标题与元数据 -->
+    <view class="work-header">
+      <text class="work-title">{{work.title}}</text>
+
+      <view class="work-tags">
+        <text class="work-tag" wx:for="{{work.tags}}" wx:key="*this">{{item}}</text>
+      </view>
+
+      <view wx:if="{{work.photographer || work.location || work.createdAt}}" class="meta-grid">
+        <view wx:if="{{work.photographer}}" class="meta-item">
+          <text class="meta-key">PHOTOGRAPHER</text>
+          <text class="meta-val">{{work.photographer}}</text>
+        </view>
+        <view wx:if="{{work.location}}" class="meta-item">
+          <text class="meta-key">LOCATION</text>
+          <text class="meta-val">{{work.location}}</text>
+        </view>
+        <view wx:if="{{work.createdAt}}" class="meta-item">
+          <text class="meta-key">DATE</text>
+          <text class="meta-val">{{work.createdAt}}</text>
+        </view>
+      </view>
+
+      <text wx:if="{{work.description}}" class="work-desc">{{work.description}}</text>
+    </view>
+
+    <!-- 视频案例播放器（如果有视频） -->
+    <view wx:if="{{work.videoUrl}}" class="video-wrap">
+      <video
+        class="work-video"
+        src="{{work.videoUrl}}"
+        controls
+        show-center-play-btn
+        object-fit="contain"
+      />
+    </view>
+
+    <!-- 高清杂志组图流 -->
+    <view class="photo-stream">
+      <view
+        class="photo-item"
+        wx:for="{{work.images}}"
+        wx:key="*this"
+        data-index="{{index}}"
+        bindtap="onTapImage"
+      >
+        <image
+          class="photo-img"
+          src="{{item}}"
+          mode="widthFix"
+          lazy-load="{{true}}"
+        />
+        <text class="photo-index">{{index + 1 < 10 ? '0' + (index + 1) : index + 1}} / {{work.images.length < 10 ? '0' + work.images.length : work.images.length}}</text>
+      </view>
+    </view>
+
+    <view class="detail-end-note">
+      <text class="end-copyright">{{siteConfig.copyrightText}}</text>
+    </view>
+  </block>
+
+  <!-- 底部固定极简操作条 -->
+  <view class="bottom-bar">
+    <view class="bar-action" bindtap="onToggleLike">
+      <view class="svg-icon {{work.liked ? 'icon-heart-active' : 'icon-heart'}} bar-svg"></view>
+      <text class="bar-label">{{work.liked ? '已收藏' : '收藏'}}</text>
+    </view>
+
+    <button class="bar-action bar-share-btn" open-type="share">
+      <text class="share-glyph">↗</text>
+      <text class="bar-label">分享</text>
+    </button>
+
+    <view class="bar-cta" bindtap="openOrderForThisWork" hover-class="tap-fade">
+      预约同款风格
+    </view>
+  </view>
+
+  <!-- 电脑端防盗图居中深灰弹窗 -->
+  <view wx:if="{{desktopGuardVisible}}" class="desktop-guard-toast">
+    请使用手机端查看大图
+  </view>
+
+  <!-- 共用 Order 预约抽屉（自动携带当前作品标题） -->
+  <order-fab id="orderFab" showFab="{{false}}" refWorkTitle="{{work.title || ''}}" />
+</view>

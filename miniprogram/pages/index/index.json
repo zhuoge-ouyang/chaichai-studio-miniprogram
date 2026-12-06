@@ -1,0 +1,6 @@
+{
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "order-fab": "/components/order-fab/order-fab"
+  }
+}
